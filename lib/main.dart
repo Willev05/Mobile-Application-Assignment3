@@ -12,7 +12,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = ColorScheme.fromSeed(seedColor: Colors.greenAccent);
     return MaterialApp(
-      title: "Osmow's Shawarma",
+      title: "Osmow's Order Planner",
       theme: ThemeData(
         // This is the theme of your application.
         //
@@ -35,7 +35,8 @@ class MyApp extends StatelessWidget {
           foregroundColor: scheme.onPrimary,
         ),
       ),
-      home: const MyHomePage(title: "Osmow's Shawarma: Home page"),
+      home: const MyHomePage(title: "Osmow's Order Planner: Home page"),
+
     );
   }
 }
