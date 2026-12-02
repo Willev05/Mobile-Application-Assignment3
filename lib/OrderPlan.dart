@@ -21,4 +21,12 @@ class OrderPlan {
 
     return map;
   }
+
+  int getTotalItemCount() {
+    int count = 0;
+    for (var item in items) {
+      count += item.count;
+    }
+    return count;
+  }
 }

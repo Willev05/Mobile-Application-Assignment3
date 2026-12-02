@@ -1,14 +1,18 @@
 import 'package:sqflite/sqflite.dart';
+import 'DBHelper.dart';
 import 'FoodItem.dart';
 
 class FoodItemDAO {
-  final Database _db;
+  static final FoodItemDAO instance = FoodItemDAO._internal();
 
-  FoodItemDAO(this._db);
+  FoodItemDAO._internal();
+
+  Future<Database> get _db async => await DBHelper.instance.database;
 
   Future<List<FoodItem>> getAllFoodItems() async {
+    final db = await _db;
     final List<FoodItem> foodItems = [];
-    final rows = await _db.query('food_items');
+    final rows = await db.query('food_items');
     for (var row in rows) {
       foodItems.add(FoodItem.fromMap(row));
     }
@@ -16,7 +20,8 @@ class FoodItemDAO {
   }
 
   Future<FoodItem?> getFoodItemByID(int id) async {
-    final rows = await _db.query('food_items',
+    final db = await _db;
+    final rows = await db.query('food_items',
       where: 'id = ?',
       whereArgs: [id],
       limit: 1
@@ -26,26 +31,29 @@ class FoodItemDAO {
   }
 
   Future<int> insertFoodItem(FoodItem item) async {
-    return await _db.insert('food_items', item.toMap());
+    final db = await _db;
+    return await db.insert('food_items', item.toMap());
   }
   
   Future<int> updateFoodItem(FoodItem item) async {
+    final db = await _db;
     if (item.id == null) {
       throw ArgumentError('Cannot update an item that has not been saved to the database yet.');
     }
 
-    return await _db.update('food_items', item.toMap(),
+    return await db.update('food_items', item.toMap(),
       where: 'id = ?',
       whereArgs: [item.id]
     );
   }
 
   Future<int> deleteFoodItem(FoodItem item) async {
+    final db = await _db;
     if (item.id == null) {
       throw ArgumentError('Cannot delete an item that has not been saved to the database yet.');
     }
 
-    return await _db.delete('food_items',
+    return await db.delete('food_items',
       where: 'id = ?',
       whereArgs: [item.id]
     );

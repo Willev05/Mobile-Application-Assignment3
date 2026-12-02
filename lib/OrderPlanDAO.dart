@@ -1,15 +1,19 @@
+import 'DBHelper.dart';
 import 'package:sqflite/sqflite.dart';
 import 'OrderPlan.dart';
 import 'OrderItem.dart';
 
 class OrderPlanDAO {
-  final Database _db;
+  static final OrderPlanDAO instance = OrderPlanDAO._internal();
 
-  OrderPlanDAO(this._db);
+  OrderPlanDAO._internal();
+
+  Future<Database> get _db async => await DBHelper.instance.database;
 
   Future<List<OrderPlan>> getAllOrderPlans() async {
+    final db = await _db;
     final List<OrderPlan> foodItems = [];
-    final rows = await _db.rawQuery('''
+    final rows = await db.rawQuery('''
       SELECT
         op.id AS order_id,
         op.budget_limit AS budget_limit,
@@ -20,7 +24,7 @@ class OrderPlanDAO {
         fi.price AS food_price
        FROM order_plans op
        JOIN order_items oi ON op.id = oi.order_id
-       JOIN food_item fi ON oi.item_id = fi.id
+       JOIN food_items fi ON oi.item_id = fi.id
        ORDER BY op.id DESC
     ''');
 
@@ -62,7 +66,8 @@ class OrderPlanDAO {
   }
 
   Future<OrderPlan?> getOrderByID(int orderID) async {
-    final rows = await _db.rawQuery('''
+    final db = await _db;
+    final rows = await db.rawQuery('''
       SELECT
         op.id AS order_id,
         op.budget_limit AS budget_limit,
@@ -73,7 +78,7 @@ class OrderPlanDAO {
         fi.price AS food_price
        FROM order_plans op
        JOIN order_items oi ON op.id = oi.order_id
-       JOIN food_item fi ON oi.item_id = fi.id
+       JOIN food_items fi ON oi.item_id = fi.id
        ORDER BY op.id DESC
        WHERE op.id = ?
     ''', [orderID]);
@@ -100,7 +105,8 @@ class OrderPlanDAO {
   }
 
   Future<int> insertOrder(OrderPlan orderPlan) async {
-    return await _db.transaction((txn) async {
+    final db = await _db;
+    return await db.transaction((txn) async {
       //We need to grab the generated ID for the order, to insert the order items into its proper table.
       final orderID = await txn.insert('order_plans', orderPlan.toMap());
 
@@ -109,7 +115,7 @@ class OrderPlanDAO {
         await txn.insert('order_items', {
           'order_id': orderID,
           'item_id': item.item.id,
-          'quantity': item.count
+          'count': item.count
         });
       }
 
@@ -119,11 +125,12 @@ class OrderPlanDAO {
   }
 
   Future<int> deleteOrder(OrderPlan orderPlan) async {
+    final db = await _db;
     if (orderPlan.id == null) {
       throw ArgumentError('Cannot delete an order that has not been saved to the database yet.');
     }
 
-    return await _db.delete(
+    return await db.delete(
       'order_plans',
       where: 'id = ?',
       whereArgs: [orderPlan.id!]
@@ -131,30 +138,31 @@ class OrderPlanDAO {
   }
 
   Future<int> updateOrder(OrderPlan orderPlan) async {
+    final db = await _db;
     if (orderPlan.id == null) {
       throw ArgumentError('Cannot update an order that has not been saved to the database yet.');
     }
 
-    return await _db.transaction((txn) async {
+    return await db.transaction((txn) async {
       //Easiest way to do this is to update the order plan in its table.
       final changesMade = await txn.update('order_plans',
         orderPlan.toMap(),
         where: 'id = ?',
-        whereArgs: [orderPlan.id]
+        whereArgs: [orderPlan.id!]
       );
 
       //Easiest way for the order items is to delete all rows related to the order plan, and reinsert the new ones.
       await txn.delete('order_items',
-        where: 'order_id',
-        whereArgs: [orderPlan.id]
+        where: 'order_id = ?',
+        whereArgs: [orderPlan.id!]
       );
 
       //Now, reinsert them.
       for (var item in orderPlan.items) {
         await txn.insert('order_items', {
-          'order_id': orderPlan.id,
+          'order_id': orderPlan.id!,
           'item_id': item.item.id,
-          'quantity': item.count
+          'count': item.count
         });
       }
 
