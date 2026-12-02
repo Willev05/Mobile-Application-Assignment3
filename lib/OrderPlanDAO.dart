@@ -12,7 +12,6 @@ class OrderPlanDAO {
 
   Future<List<OrderPlan>> getAllOrderPlans() async {
     final db = await _db;
-    final List<OrderPlan> foodItems = [];
     final rows = await db.rawQuery('''
       SELECT
         op.id AS order_id,
@@ -25,7 +24,7 @@ class OrderPlanDAO {
        FROM order_plans op
        JOIN order_items oi ON op.id = oi.order_id
        JOIN food_items fi ON oi.item_id = fi.id
-       ORDER BY op.id DESC
+       ORDER BY date DESC, op.id DESC
     ''');
 
     if (rows.isEmpty) return [];

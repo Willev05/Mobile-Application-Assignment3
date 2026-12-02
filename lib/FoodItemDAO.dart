@@ -47,15 +47,25 @@ class FoodItemDAO {
     );
   }
 
+  //This will return either numbers of rows affected, or -1 if Foreign key constraint.
   Future<int> deleteFoodItem(FoodItem item) async {
     final db = await _db;
     if (item.id == null) {
       throw ArgumentError('Cannot delete an item that has not been saved to the database yet.');
     }
 
-    return await db.delete('food_items',
-      where: 'id = ?',
-      whereArgs: [item.id]
-    );
+    int returnVal = 0;
+
+    try {
+      returnVal = await db.delete('food_items',
+          where: 'id = ?',
+          whereArgs: [item.id]
+      );
+    }
+    catch (e) {
+      returnVal = -1;
+    }
+
+    return returnVal;
   }
 }
